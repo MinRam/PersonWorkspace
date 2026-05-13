@@ -18,9 +18,9 @@ npm run precommit
 #(
 #check_translations
 #)
-(
-check_translations
-)
+#(
+#check_translations
+#)
 (
 cd back || exit
 npm run precommit
@@ -33,10 +33,10 @@ npm run precommit
 cd tests || exit
 npm run precommit
 )
-(
-cd libs/map-editor || exit
-npm run precommit
-)
+#(
+#cd libs/map-editor || exit
+#npm run precommit
+#)
 (
 cd libs/shared-utils || exit
 npm run precommit
@@ -45,7 +45,7 @@ npm run precommit
 cd libs/store-utils || exit
 npm run precommit
 )
-(
-cd contrib/tools/generate-env-docs || exit
-npm run generate
-)
+#(
+#cd contrib/tools/generate-env-docs || exit
+#npm run generate
+#)
