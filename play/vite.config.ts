@@ -19,8 +19,10 @@ export default defineConfig(({ mode }) => {
             port: 8080,
             hmr: {
                 // workaround for development in docker
-                clientPort: 80,
+                clientPort: 443,
             },
+            cors: true,
+            allowedHosts: true,
             watch: {
                 ignored: ["./src/pusher"],
             },

@@ -1,0 +1,6 @@
+tls:
+  stores:
+    default:
+      defaultCertificate:
+        certFile: /certs/archive/workspace.minram.top/fullchain1.pem
+        keyFile: /certs/archive/workspace.minram.top/privkey1.pem

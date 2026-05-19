@@ -4,32 +4,43 @@ services:
     expose:
       - "8080"
     ports:
-      - "80:80"
+      - "0.0.0.0:80:80"
+      - "[::]:80:80"
+      - "0.0.0.0:443:443"
+      - "[::]:443:443"
     command:
       - --api.insecure=true
       - --providers.docker
       - --entryPoints.web.address=:80
+      - --entryPoints.web.http.redirections.entryPoint.to=websecure
+      - --entryPoints.web.http.redirections.entryPoint.scheme=https
+      - --entryPoints.websecure.address=:443
       - --providers.docker.exposedbydefault=false
+      - --providers.file.filename=/etc/traefik/dynamic.yaml
       #- --log.level=DEBUG
     labels:
       - "traefik.enable=true"
       - "traefik.port=8080"
-      - "traefik.http.routers.traefik.rule=Host(`traefik.workadventure.localhost`)"
+      - "traefik.http.routers.traefik.rule=Host(`traefik.workspace.minram.top`)"
       - "traefik.http.routers.traefik.service=api@internal"
+      - "traefik.http.routers.traefik.entryPoints=websecure"
+      - "traefik.http.routers.traefik.tls=true"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+      - ./traefik-dynamic.yaml:/etc/traefik/dynamic.yaml:ro
+      - ./certs:/certs:ro
     networks:
       default:
         aliases:
-          - "front.workadventure.localhost"
-          - "play.workadventure.localhost"
-          - "room-api.workadventure.localhost"
-          - "maps.workadventure.localhost"
-          - "oidc.workadventure.localhost"
-          - "map-storage.workadventure.localhost"
-          - "xmpp.workadventure.localhost"
-          - "matrix.workadventure.localhost"
-          - "pusher.workadventure.localhost"
+          - "front.workspace.minram.top"
+          - "play.workspace.minram.top"
+          - "room-api.workspace.minram.top"
+          - "maps.workspace.minram.top"
+          - "oidc.workspace.minram.top"
+          - "map-storage.workspace.minram.top"
+          - "xmpp.workspace.minram.top"
+          - "matrix.workspace.minram.top"
+          - "pusher.workspace.minram.top"
   play:
     image: thecodingmachine/nodejs:v2-20-bullseye
     command: npm run dev
@@ -61,12 +72,12 @@ services:
       ENABLE_MAP_EDITOR: "$ENABLE_MAP_EDITOR"
       HOST: "0.0.0.0"
       NODE_ENV: development
-      ALLOWED_CORS_ORIGIN: "http://play.workadventure.localhost"
-      VITE_URL: "http://front.workadventure.localhost"
-      PUSHER_URL: http://play.workadventure.localhost
-      FRONT_URL: http://play.workadventure.localhost
-      UPLOADER_URL: http://uploader.workadventure.localhost
-      ICON_URL: http://icon.workadventure.localhost
+      ALLOWED_CORS_ORIGIN: "https://play.workspace.minram.top"
+      VITE_URL: "https://front.workspace.minram.top"
+      PUSHER_URL: https://play.workspace.minram.top
+      FRONT_URL: https://play.workspace.minram.top
+      UPLOADER_URL: https://uploader.workspace.minram.top
+      ICON_URL: https://icon.workspace.minram.top
       STUN_SERVER: "${STUN_SERVER:-}"
       TURN_SERVER: "${TURN_SERVER:-}"
       DISABLE_NOTIFICATIONS: "$DISABLE_NOTIFICATIONS"
@@ -80,7 +91,7 @@ services:
       MAX_USERNAME_LENGTH: "$MAX_USERNAME_LENGTH"
       OPENID_CLIENT_ID: authorization-code-client-id
       OPENID_CLIENT_SECRET: authorization-code-client-secret
-      OPENID_CLIENT_ISSUER: http://oidc.workadventure.localhost
+      OPENID_CLIENT_ISSUER: https://oidc.workspace.minram.top
       OPENID_PROFILE_SCREEN_PROVIDER: ${OPENID_PROFILE_SCREEN_PROVIDER:-}
       OPENID_SCOPE: profile openid email tags-scope
       OPENID_PROMPT: ${OPENID_PROMPT:-}
@@ -95,7 +106,7 @@ services:
       API_URL: back:50051
       DISABLE_ANONYMOUS: $DISABLE_ANONYMOUS
       #Map editor
-      PUBLIC_MAP_STORAGE_URL: "http://map-storage.workadventure.localhost"
+      PUBLIC_MAP_STORAGE_URL: "https://map-storage.workspace.minram.top"
       INTERNAL_MAP_STORAGE_URL: "http://map-storage:3000"
       REDIS_HOST: redis
       ENABLE_OPENAPI_ENDPOINT: "true"
@@ -156,10 +167,10 @@ services:
       MINIMUM_DISTANCE: "${MINIMUM_DISTANCE}"
       #Chat
       MATRIX_API_URI: http://synapse:8008/
-      MATRIX_PUBLIC_URI: http://matrix.workadventure.localhost
+      MATRIX_PUBLIC_URI: https://matrix.workspace.minram.top
       MATRIX_ADMIN_USER: admin
       MATRIX_ADMIN_PASSWORD: MySecretPassword
-      MATRIX_DOMAIN: matrix.workadventure.localhost
+      MATRIX_DOMAIN: matrix.workspace.minram.top
       # oEmbed providers
       EMBEDLY_KEY: "$EMBEDLY_KEY"
       # Map editor restrictions (allow all users when OIDC is enabled by default)
@@ -173,21 +184,29 @@ services:
     labels:
       - "traefik.enable=true"
 
-      - "traefik.http.routers.front.rule=Host(`front.workadventure.localhost`)"
+      - "traefik.http.routers.front.rule=Host(`front.workspace.minram.top`)"
+      - "traefik.http.routers.front.entryPoints=websecure"
+      - "traefik.http.routers.front.tls=true"
       - "traefik.http.routers.front.service=front"
       - "traefik.http.services.front.loadbalancer.server.port=8080"
 
-      - "traefik.http.routers.room-api.rule=Host(`room-api.workadventure.localhost`)"
+      - "traefik.http.routers.room-api.rule=Host(`room-api.workspace.minram.top`)"
+      - "traefik.http.routers.room-api.entryPoints=websecure"
+      - "traefik.http.routers.room-api.tls=true"
       - "traefik.http.routers.room-api.service=room-api"
       - "traefik.http.services.room-api.loadbalancer.server.port=50051"
       - "traefik.http.services.room-api.loadbalancer.server.scheme=h2c"
 
-      - "traefik.http.routers.play.rule=HostRegexp(`^.+$`)"
+      - "traefik.http.routers.play.rule=Host(`play.workspace.minram.top`)"
+      - "traefik.http.routers.play.entryPoints=websecure"
+      - "traefik.http.routers.play.tls=true"
       - "traefik.http.routers.play.priority=1"
       - "traefik.http.routers.play.service=play"
       - "traefik.http.services.play.loadbalancer.server.port=3000"
 
-      - "traefik.http.routers.play-ws.rule=HostRegexp(`^.+$`) && PathPrefix(`/ws/`)"
+      - "traefik.http.routers.play-ws.rule=Host(`play.workspace.minram.top`) && PathPrefix(`/ws/`)"
+      - "traefik.http.routers.play-ws.entryPoints=websecure"
+      - "traefik.http.routers.play-ws.tls=true"
       - "traefik.http.routers.play-ws.priority=2"
       - "traefik.http.routers.play-ws.service=play-ws"
       - "traefik.http.services.play-ws.loadbalancer.server.port=3001"
@@ -198,7 +217,7 @@ services:
       DEBUG_MODE: "$DEBUG_MODE"
       HOST: "0.0.0.0"
       NODE_ENV: development
-      FRONT_URL: http://play.workadventure.localhost
+      FRONT_URL: https://play.workspace.minram.top
       #APACHE_DOCUMENT_ROOT: dist/
       #APACHE_EXTENSIONS: headers
       #APACHE_EXTENSION_HEADERS: 1
@@ -208,8 +227,9 @@ services:
       - ./maps:/var/www/html
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.maps.rule=Host(`maps.workadventure.localhost`)"
-      - "traefik.http.routers.maps.entryPoints=web,traefik"
+      - "traefik.http.routers.maps.rule=Host(`maps.workspace.minram.top`)"
+      - "traefik.http.routers.maps.entryPoints=websecure"
+      - "traefik.http.routers.maps.tls=true"
       - "traefik.http.services.maps.loadbalancer.server.port=80"
 
   back:
@@ -218,7 +238,7 @@ services:
     working_dir: /usr/src/app/back
     environment:
       #DEBUG: "*"
-      PLAY_URL: http://play.workadventure.localhost
+      PLAY_URL: https://play.workspace.minram.top
       MINIMUM_DISTANCE: "${MINIMUM_DISTANCE}"
       GROUP_RADIUS: "${GROUP_RADIUS}"
       # On startup, we ask the messages container to regenerate the files.
@@ -244,7 +264,7 @@ services:
       STORE_VARIABLES_FOR_LOCAL_MAPS: "true"
       PROMETHEUS_AUTHORIZATION_TOKEN: "$PROMETHEUS_AUTHORIZATION_TOKEN"
       MAP_STORAGE_URL: "map-storage:50053"
-      PUBLIC_MAP_STORAGE_URL: "http://map-storage.workadventure.localhost"
+      PUBLIC_MAP_STORAGE_URL: "https://map-storage.workspace.minram.top"
       INTERNAL_MAP_STORAGE_URL: "http://map-storage:3000"
       PLAYER_VARIABLES_MAX_TTL: $PLAYER_VARIABLES_MAX_TTL
       ENABLE_CHAT: "$ENABLE_CHAT"
@@ -260,8 +280,9 @@ services:
       - "9232:9229"
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.back.rule=Host(`api.workadventure.localhost`)"
-      - "traefik.http.routers.back.entryPoints=web"
+      - "traefik.http.routers.back.rule=Host(`api.workspace.minram.top`)"
+      - "traefik.http.routers.back.entryPoints=websecure"
+      - "traefik.http.routers.back.tls=true"
       - "traefik.http.routers.back.service=back"
       - "traefik.http.services.back.loadbalancer.server.port=8080"
 
@@ -288,7 +309,7 @@ services:
       SENTRY_RELEASE: ${SENTRY_RELEASE:-}
       PATH_PREFIX: ""
       MAP_STORAGE_API_TOKEN: "FFVSGBSGBSGFB23SFGBSFG4BS"
-      PUSHER_URL: http://play.workadventure.localhost
+      PUSHER_URL: https://play.workspace.minram.top
       WHITELISTED_RESOURCE_URLS: ""
       SECRET_KEY: "$SECRET_KEY"
     volumes:
@@ -298,12 +319,14 @@ services:
       - "9233:9229"
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.map-storage.rule=Host(`map-storage.workadventure.localhost`)"
-      - "traefik.http.routers.map-storage.entryPoints=web"
+      - "traefik.http.routers.map-storage.rule=Host(`map-storage.workspace.minram.top`)"
+      - "traefik.http.routers.map-storage.entryPoints=websecure"
+      - "traefik.http.routers.map-storage.tls=true"
       - "traefik.http.routers.map-storage.service=map-storage"
       - "traefik.http.services.map-storage.loadbalancer.server.port=3000"
-      - "traefik.http.routers.map-storage-ui.rule=Host(`map-storage.workadventure.localhost`) && PathPrefix(`/ui/`)"
-      - "traefik.http.routers.map-storage-ui.entryPoints=web"
+      - "traefik.http.routers.map-storage-ui.rule=Host(`map-storage.workspace.minram.top`) && PathPrefix(`/ui/`)"
+      - "traefik.http.routers.map-storage-ui.entryPoints=websecure"
+      - "traefik.http.routers.map-storage-ui.tls=true"
       - "traefik.http.routers.map-storage-ui.service=map-storage-ui"
       - "traefik.http.services.map-storage-ui.loadbalancer.server.port=8080"
 
@@ -315,7 +338,7 @@ services:
     environment:
       DEBUG: "*"
       STARTUP_COMMAND_1: ../npm-install.sh
-      UPLOADER_URL: http://uploader.workadventure.localhost
+      UPLOADER_URL: https://uploader.workspace.minram.top
       #AWS
       AWS_ACCESS_KEY_ID: "${AWS_ACCESS_KEY_ID:-}"
       AWS_SECRET_ACCESS_KEY: "${AWS_SECRET_ACCESS_KEY:-}"
@@ -336,8 +359,9 @@ services:
       - "9234:9229"
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.uploader.rule=Host(`uploader.workadventure.localhost`)"
-      - "traefik.http.routers.uploader.entryPoints=web"
+      - "traefik.http.routers.uploader.rule=Host(`uploader.workspace.minram.top`)"
+      - "traefik.http.routers.uploader.entryPoints=websecure"
+      - "traefik.http.routers.uploader.tls=true"
       - "traefik.http.services.uploader.loadbalancer.server.port=8080"
 
   messages:
@@ -360,16 +384,18 @@ services:
     image: redislabs/redisinsight:latest
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.redisinsight.rule=Host(`redis.workadventure.localhost`)"
-      - "traefik.http.routers.redisinsight.entryPoints=web"
+      - "traefik.http.routers.redisinsight.rule=Host(`redis.workspace.minram.top`)"
+      - "traefik.http.routers.redisinsight.entryPoints=websecure"
+      - "traefik.http.routers.redisinsight.tls=true"
       - "traefik.http.services.redisinsight.loadbalancer.server.port=8001"
 
   icon:
     image: matthiasluedtke/iconserver:v3.21.0
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.icon.rule=Host(`icon.workadventure.localhost`)"
-      - "traefik.http.routers.icon.entryPoints=web"
+      - "traefik.http.routers.icon.rule=Host(`icon.workspace.minram.top`)"
+      - "traefik.http.routers.icon.entryPoints=websecure"
+      - "traefik.http.routers.icon.tls=true"
       - "traefik.http.services.icon.loadbalancer.server.port=8080"
 
   # A mock server to test OpenID connect connectivity
@@ -488,8 +514,9 @@ services:
       - ./contrib/oidc-server-mock:/tmp/config:ro
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.oidc.rule=Host(`oidc.workadventure.localhost`)"
-      - "traefik.http.routers.oidc.entryPoints=web"
+      - "traefik.http.routers.oidc.rule=Host(`oidc.workspace.minram.top`)"
+      - "traefik.http.routers.oidc.entryPoints=websecure"
+      - "traefik.http.routers.oidc.tls=true"
     healthcheck:
       #disable: true
       timeout: 5s
@@ -502,19 +529,20 @@ services:
     entrypoint: /data/start.sh
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.matrix.rule=Host(`matrix.workadventure.localhost`)"
-      - "traefik.http.routers.matrix.entryPoints=web"
+      - "traefik.http.routers.matrix.rule=Host(`matrix.workspace.minram.top`)"
+      - "traefik.http.routers.matrix.entryPoints=websecure"
+      - "traefik.http.routers.matrix.tls=true"
       - "traefik.http.services.matrix.loadbalancer.server.port=8008"
       - "traefik.http.routers.matrix.service=matrix"
     volumes:
       - ./synapse:/data/
       #- ./synapse/homeserver.template.yaml:/data/homeserver.template.yaml
-      - ./synapse/federation:/etc/nginx/vhost.d/matrix.workadventure.localhost
+      - ./synapse/federation:/etc/nginx/vhost.d/matrix.workspace.minram.top
     environment:
-      VIRTUAL_HOST: "matrix.workadventure.localhost"
+      VIRTUAL_HOST: "matrix.workspace.minram.top"
       VIRTUAL_PORT: 8008
-      LETSENCRYPT_HOST: "matrix.workadventure.localhost"
-      SYNAPSE_SERVER_NAME: "matrix.workadventure.localhost"
+      LETSENCRYPT_HOST: "matrix.workspace.minram.top"
+      SYNAPSE_SERVER_NAME: "matrix.workspace.minram.top"
       SYNAPSE_REPORT_STATS: "yes"
       MATRIX_ADMIN_USER: admin
       MATRIX_ADMIN_PASSWORD: MySecretPassword
